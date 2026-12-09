@@ -1,0 +1,801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Weekly Retail Stock Take 2026 — Offline Entry</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card: #ffffff;
+    --primary: #1b4332;
+    --primary-light: #2d6a4f;
+    --accent: #d8f3dc;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --done-bg: #ecfdf5;
+    --done-border: #10b981;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  #listView { padding-bottom: 90px; }
+
+  header {
+    background: var(--primary);
+    color: #fff;
+    padding: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+  }
+
+  header h1 { margin: 0 0 4px 0; font-size: 18px; font-weight: 700; }
+
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 12px;
+    opacity: 0.92;
+  }
+
+  .progress-bar-wrap {
+    margin-top: 10px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 999px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: #74c69d;
+    width: 0%;
+    transition: width 0.25s ease;
+  }
+
+  .setup-inputs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px 16px 4px;
+  }
+  .setup-inputs .field-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .setup-inputs label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    padding-left: 2px;
+  }
+  .setup-inputs input {
+    width: 100%;
+    padding: 9px 11px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--text);
+  }
+
+  .controls {
+    padding: 8px 16px 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  input[type="search"] {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 15px;
+    background: #fff;
+  }
+
+  .group-pills {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .pill {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .pill.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+
+  .item-list {
+    padding: 8px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .section-divider {
+    margin-top: 10px;
+    margin-bottom: 2px;
+    padding: 6px 12px;
+    background: #e2e8f0;
+    color: #1e293b;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .item-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 5px solid #9ca3af;
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+  }
+
+  .item-card.counted {
+    background: var(--done-bg);
+    border-color: #a7f3d0;
+    border-left-color: var(--done-border);
+  }
+
+  .num-badge {
+    min-width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: var(--primary);
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border: 1px solid #cbd5e1;
+  }
+
+  .item-card.counted .num-badge {
+    background: #10b981;
+    color: #fff;
+    border-color: #10b981;
+  }
+
+  .item-main { flex: 1; min-width: 0; }
+  .item-code {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary-light);
+    letter-spacing: 0.3px;
+  }
+  .item-desc {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 2px 0;
+    word-wrap: break-word;
+  }
+  .item-sub { font-size: 12px; color: var(--muted); }
+
+  .item-counts {
+    text-align: right;
+    flex-shrink: 0;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .count-pill {
+    display: inline-block;
+    background: #e5e7eb;
+    padding: 3px 8px;
+    border-radius: 6px;
+    margin-bottom: 3px;
+  }
+  .item-card.counted .count-pill {
+    background: #d1fae5;
+    color: #065f46;
+  }
+
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: #fff;
+    border-top: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    gap: 8px;
+    z-index: 15;
+  }
+
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+  .btn-secondary { background: #e5e7eb; color: var(--text); }
+  .btn-danger { background: #fee2e2; color: #991b1b; }
+
+  /* FULLSCREEN FOCUS POPUP VIEW */
+  #focusView {
+    display: none;
+    min-height: 100vh;
+    background: var(--bg);
+    padding: 16px;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  #focusView.active { display: flex; }
+
+  .focus-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+
+  .focus-badge {
+    background: var(--accent);
+    color: var(--primary);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 800;
+    text-align: right;
+  }
+
+  .focus-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.06);
+    border: 1px solid var(--border);
+  }
+
+  .focus-code {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--primary-light);
+    margin-bottom: 6px;
+  }
+
+  .focus-desc {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 14px;
+  }
+
+  .focus-meta {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    background: #f9fafb;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    font-size: 12px;
+  }
+
+  .focus-meta span { display: block; color: var(--muted); }
+  .focus-meta strong { font-size: 14px; color: var(--text); }
+
+  .entry-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .input-box label {
+    display: block;
+    font-size: 14px;
+    font-weight: 800;
+    margin-bottom: 6px;
+    color: var(--primary);
+  }
+
+  .input-box input {
+    width: 100%;
+    font-size: 26px;
+    font-weight: 700;
+    text-align: center;
+    padding: 14px 10px;
+    border: 2px solid #d1d5db;
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .input-box input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: #f0fdf4;
+  }
+
+  .focus-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .btn-done {
+    background: var(--primary);
+    color: #fff;
+    padding: 16px;
+    font-size: 17px;
+    border-radius: 12px;
+    width: 100%;
+  }
+
+  .nav-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+</style>
+</head>
+<body>
+
+<div id="listView">
+  <header>
+    <h1>WEEKLY RETAIL STOCK TAKE 2026</h1>
+    <div class="meta-row">
+      <span id="headerDateDisplay">Date: 13.12.2026</span>
+      <span>•</span>
+      <span id="headerTimeDisplay">Time: --:--</span>
+      <span>•</span>
+      <span id="progressText">0 / 0 counted</span>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progressBar"></div>
+    </div>
+  </header>
+
+  <div class="setup-inputs">
+    <div class="field-wrap">
+      <label for="dateInput">Count Date</label>
+      <input type="date" id="dateInput" onchange="saveMeta()" />
+    </div>
+    <div class="field-wrap">
+      <label for="timeInput">Count Time</label>
+      <input type="time" id="timeInput" onchange="saveMeta()" />
+    </div>
+    <div class="field-wrap">
+      <label for="shopInput">Shop</label>
+      <input type="text" id="shopInput" placeholder="Shop (optional)" oninput="saveMeta()" />
+    </div>
+    <div class="field-wrap">
+      <label for="warehouseInput">Warehouse</label>
+      <input type="text" id="warehouseInput" placeholder="Warehouse (optional)" oninput="saveMeta()" />
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="search" id="searchInput" placeholder="Search #, code, or item description..." oninput="renderList()" />
+    <div class="group-pills" id="groupPills"></div>
+  </div>
+
+  <div class="item-list" id="itemList"></div>
+
+  <div class="bottom-bar">
+    <button class="btn-primary" onclick="openFocus(firstUnstartedIndex())">Start / Resume</button>
+    <button class="btn-secondary" onclick="exportSpreadsheet()">Export (.xls)</button>
+    <button class="btn-danger" onclick="resetCounts()">Reset</button>
+  </div>
+</div>
+
+<div id="focusView">
+  <div>
+    <div class="focus-top">
+      <button class="btn-secondary" onclick="closeFocus()">← Back to List</button>
+      <span class="focus-badge" id="focusPosition">Section #1</span>
+    </div>
+
+    <div class="focus-card">
+      <div class="focus-code" id="fCode">CODE</div>
+      <div class="focus-desc" id="fDesc">Description</div>
+      <div class="focus-meta">
+        <div><span>Category</span><strong id="fCat">-</strong></div>
+        <div><span>Section</span><strong id="fGroup">-</strong></div>
+        <div><span>UOM</span><strong id="fUom">-</strong></div>
+      </div>
+
+      <div class="entry-grid">
+        <div class="input-box">
+          <label for="fEa">EA (Each)</label>
+          <input type="number" inputmode="decimal" min="0" step="any" id="fEa" placeholder="0" onkeydown="handleKey(event, 'ea')" />
+        </div>
+        <div class="input-box">
+          <label for="fCtn">CTN (Carton)</label>
+          <input type="number" inputmode="decimal" min="0" step="any" id="fCtn" placeholder="0" onkeydown="handleKey(event, 'ctn')" />
+        </div>
+      </div>
+
+      <div class="focus-actions">
+        <button class="btn-done" onclick="saveAndNext()">Done &amp; Next Item →</button>
+        <div class="nav-row">
+          <button class="btn-secondary" onclick="moveItem(-1)">← Previous</button>
+          <button class="btn-secondary" onclick="moveItem(1)">Skip / Next →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const ITEMS = [{"category": "CAT 1", "group": "FBEV", "code": "DCMILK100GA", "description": "DC NZ FULL CREAM MILK POWDER 24X100G", "uom": "24", "secNum": 1, "totalNum": 1, "secTotal": 4}, {"category": "CAT 1", "group": "FBEV", "code": "DCMILK200GA", "description": "DC NZ FULL CREAM MILK POWDER 24X200G", "uom": "24", "secNum": 2, "totalNum": 2, "secTotal": 4}, {"category": "CAT 1", "group": "FBEV", "code": "DCMILK400G", "description": "DC NZ FULL CREAM MILK POWDER 20X400G", "uom": "20", "secNum": 3, "totalNum": 3, "secTotal": 4}, {"category": "CAT 1", "group": "FBEV", "code": "DCMILK900G", "description": "DC NZ FULL CREAM MILK POWDER 10X900G", "uom": "10", "secNum": 4, "totalNum": 4, "secTotal": 4}, {"category": "CAT 4", "group": "FDAI", "code": "DABUSA100G", "description": "ANCHOR BUTTER SALTED FOIL 100G", "uom": "80", "secNum": 1, "totalNum": 5, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "122238", "description": "ANCHOR BUTTER UNSALTED FOIL 100G", "uom": "80", "secNum": 2, "totalNum": 6, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "119797", "description": "ANCHOR SALTED BUTTER 144X7G CREAMERY MINIDISH", "uom": "144", "secNum": 3, "totalNum": 7, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "119813", "description": "ANCHOR UNSALTED BUTTER 144X7G CREAMY MINIDISH", "uom": "144", "secNum": 4, "totalNum": 8, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "115595", "description": "ANCHOR BUTTER UNSALTED 20X1KG", "uom": "20", "secNum": 5, "totalNum": 9, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DABUSA227G", "description": "ANCHOR BUTTER SALTED FOIL 227G", "uom": "40", "secNum": 6, "totalNum": 10, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DABUNSA227G", "description": "ANCHOR BUTTER UNSALTED FOIL 227G", "uom": "40", "secNum": 7, "totalNum": 11, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DABUSA454G", "description": "ANCHOR BUTTER SALTED FOIL 454G", "uom": "20", "secNum": 8, "totalNum": 12, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DABUNSA454G", "description": "ANCHOR BUTTER UNSALTED 454G", "uom": "20", "secNum": 9, "totalNum": 13, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DACOSOFT32", "description": "COUNTRY SOFT SPREAD 250G", "uom": "32", "secNum": 10, "totalNum": 14, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DACOSOFT24", "description": "COUNTRY SOFT SPREAD 500G", "uom": "24", "secNum": 11, "totalNum": 15, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DACOSOFT12", "description": "COUNTRY SOFT SPREAD 1KG", "uom": "12", "secNum": 12, "totalNum": 16, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DAMEASP250", "description": "MEADOWLEA SPREAD 250G", "uom": "36", "secNum": 13, "totalNum": 17, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DAMEASP500", "description": "MEADOWLEA SPREAD 500G", "uom": "18", "secNum": 14, "totalNum": 18, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DAMEASP1KG", "description": "MEADOWLEA SPREAD 1KG", "uom": "12", "secNum": 15, "totalNum": 19, "secTotal": 16}, {"category": "CAT 4", "group": "FDAI", "code": "DAOLIGS375G", "description": "OLIVE GROVE SPREAD 375G", "uom": "16", "secNum": 16, "totalNum": 20, "secTotal": 16}, {"category": "CAT 4", "group": "FSPR", "code": "91306179", "description": "RAMA ORIGINAL SP 12X500G", "uom": "12", "secNum": 1, "totalNum": 21, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91306180", "description": "RAMA ORIGINAL SP 36X250G", "uom": "36", "secNum": 2, "totalNum": 22, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91301630", "description": "FLORA ORIGINAL HK HFM 24X500G", "uom": "24", "secNum": 3, "totalNum": 23, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91301609", "description": "FLORA ORIGINAL HK HFM 24X250G", "uom": "24", "secNum": 4, "totalNum": 24, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91301512", "description": "FLORA ORIGINAL HFM AU 12X250G", "uom": "12", "secNum": 5, "totalNum": 25, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91301522", "description": "FLORA SALT REDUCE HFM 12X500G", "uom": "12", "secNum": 6, "totalNum": 26, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91301490", "description": "FLORA BUTTERY HFM TRT 12X500G", "uom": "12", "secNum": 7, "totalNum": 27, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91306052", "description": "FLORA MP31 ND 12X500ML BRI EB", "uom": "12", "secNum": 8, "totalNum": 28, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91304032", "description": "FLORA ORIGINAL 250X10G", "uom": "250", "secNum": 9, "totalNum": 29, "secTotal": 10}, {"category": "CAT 4", "group": "FSPR", "code": "91301443", "description": "BERTOLLI CLASSIC HFM 12X500G", "uom": "12", "secNum": 10, "totalNum": 30, "secTotal": 10}, {"category": "CAT 4", "group": "FMEA", "code": "MPGFTBS1", "description": "AUS BEEF BRISKET 24X1KG", "uom": "24", "secNum": 1, "totalNum": 31, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPGFTBS2", "description": "AUS BEEF BRISKET 24X500G", "uom": "24", "secNum": 2, "totalNum": 32, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCBCVF1", "description": "AUS BEEF CHUCK 1KG", "uom": "1", "secNum": 3, "totalNum": 33, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCBCVF2", "description": "AUS BEEF CHUCK 20X500G", "uom": "20", "secNum": 4, "totalNum": 34, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCBRSMF1", "description": "AUS BEEF RUMPS 11X1KG", "uom": "11", "secNum": 5, "totalNum": 35, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCBRSMF2", "description": "AUS BEEF RUMPS 24X500G", "uom": "24", "secNum": 6, "totalNum": 36, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCBREI5", "description": "AUS BEEF TOPSIDE 24X500G", "uom": "24", "secNum": 7, "totalNum": 37, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCBREIA4", "description": "AUS BEEF TOPSIDE DICE 24X500G", "uom": "24", "secNum": 8, "totalNum": 38, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCBREIA1", "description": "AUS BEEF TOPSIDE 24X1KG", "uom": "24", "secNum": 9, "totalNum": 39, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCBREIA2", "description": "AUS BEEF TOPSIDE 34X500G", "uom": "34", "secNum": 10, "totalNum": 40, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPLAMBFLAPS", "description": "AUS LAMB SHOULDER DICE 11X1KG", "uom": "11", "secNum": 11, "totalNum": 41, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MFLC500G", "description": "AUS LAMB SHOULDER DICE 24X500G", "uom": "24", "secNum": 12, "totalNum": 42, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPLAMB6CUTF1", "description": "AUS LAMB SQUARE CUT 11X1KG", "uom": "11", "secNum": 13, "totalNum": 43, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPLAMB6CUTF2", "description": "AUS LAMB SQUARE CUT 24X500G", "uom": "24", "secNum": 14, "totalNum": 44, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MFPB500G1", "description": "AUS PORK BELLY 24X500G", "uom": "24", "secNum": 15, "totalNum": 45, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MFPLPLC", "description": "AUS PORK CHOP 20X1KG", "uom": "20", "secNum": 16, "totalNum": 46, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCPSTMF5", "description": "AUS PORK CHOP 24X500G", "uom": "24", "secNum": 17, "totalNum": 47, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCPSCMF", "description": "AUS PORK DICED 20X1KG", "uom": "20", "secNum": 18, "totalNum": 48, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCDVF", "description": "AUS PORK DICED 16X500G", "uom": "16", "secNum": 19, "totalNum": 49, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPPORKLEGBRHF", "description": "AUS PORK HOCKS 15X1KG", "uom": "15", "secNum": 20, "totalNum": 50, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCPSTMF1", "description": "AUS PORK LEG 15X1KG", "uom": "15", "secNum": 21, "totalNum": 51, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCPSTMF2", "description": "AUS PORK LEG 24X500G", "uom": "24", "secNum": 22, "totalNum": 52, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPLAMB6CUTF3", "description": "AUS PORK LEG CHOPS 8X2KG", "uom": "8", "secNum": 23, "totalNum": 53, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPPORKBELLIN1", "description": "AUS PORK MIDDLE SQ CUT 15X1KG", "uom": "15", "secNum": 24, "totalNum": 54, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPPORKBELLIN2", "description": "AUS PORK MIDDLE SQ CUT 24X500G", "uom": "24", "secNum": 25, "totalNum": 55, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCPSTMF3", "description": "AUS PORK SHOULDER 15X1KG", "uom": "15", "secNum": 26, "totalNum": 56, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCPSTMF4", "description": "AUS PORK SHOULDER 24X500G", "uom": "24", "secNum": 27, "totalNum": 57, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHDRUMGC6", "description": "CHICKEN DRUMSTICK 6X2KG GP GOLDEN PHOENIX", "uom": "6", "secNum": 28, "totalNum": 58, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "DRUMSTICK20", "description": "CHICKEN RAEFORD DRUMSTICK 8X2.27KG", "uom": "8", "secNum": 29, "totalNum": 59, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHMAGC0", "description": "CHICKEN RAEFORD MARYLAND 4X4.54KG", "uom": "4", "secNum": 30, "totalNum": 60, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCCHWIHAZ", "description": "CHICKEN WINGS 9X2KG A GRADE", "uom": "9", "secNum": 31, "totalNum": 61, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHWING8P", "description": "CHICKEN WINGS P&M 8X2KG POULTRY & MORE", "uom": "8", "secNum": 32, "totalNum": 62, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHBREAST1KG", "description": "CREST CHICKEN BREAST 12X1KG", "uom": "12", "secNum": 33, "totalNum": 63, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHBREAST", "description": "CREST CHICKEN BREAST 24X500G", "uom": "24", "secNum": 34, "totalNum": 64, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHWBCR12", "description": "CREST CHICKEN WHOLEBIRD 1.2KG", "uom": "11", "secNum": 35, "totalNum": 65, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHWBCR13", "description": "CREST CHICKEN WHOLEBIRD 1.3KG", "uom": "10", "secNum": 36, "totalNum": 66, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHWBCR14", "description": "CREST CHICKEN WHOLEBIRD 1.4KG", "uom": "10", "secNum": 37, "totalNum": 67, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHWBCR16", "description": "CREST CHICKEN WHOLEBIRD 1.6KG", "uom": "9", "secNum": 38, "totalNum": 68, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPDCBA1KG", "description": "DANDY ECONOMY BACON 20X1KG", "uom": "20", "secNum": 39, "totalNum": 69, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHW1", "description": "DF CHICKEN A WINGS 12X1KG", "uom": "12", "secNum": 40, "totalNum": 70, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHW2", "description": "DF CHICKEN A WINGS 22X500G REP", "uom": "22", "secNum": 41, "totalNum": 71, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHW3", "description": "DF CHICKEN A WINGS 6X2KG", "uom": "6", "secNum": 42, "totalNum": 72, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHDRUM1", "description": "DF CHICKEN DRUMSTICK 12X1KG RP", "uom": "12", "secNum": 43, "totalNum": 73, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHDRUM2", "description": "DF CHICKEN DRUMSTICK 18X500G", "uom": "18", "secNum": 44, "totalNum": 74, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHDRUM3", "description": "DF CHICKEN DRUMSTICK 8X2KG", "uom": "8", "secNum": 45, "totalNum": 75, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHM1", "description": "DF CHICKEN LEG QUARTERS 12X1KG MARYLAND", "uom": "12", "secNum": 46, "totalNum": 76, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHDRUM0", "description": "DF CHICKEN LEG QUARTERS 8X2KG MARYLAND", "uom": "8", "secNum": 47, "totalNum": 77, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHCS5", "description": "DF CHICKEN LUNCHEON 250G", "uom": "60", "secNum": 48, "totalNum": 78, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHCS3A", "description": "DF CHICKEN ORIGINAL 15X1KG", "uom": "15", "secNum": 49, "totalNum": 79, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHCS3B", "description": "DF CHICKEN ORIGINAL 80X250G", "uom": "80", "secNum": 50, "totalNum": 80, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHCS3", "description": "DF CHICKEN ORIGINAL 40X500G", "uom": "40", "secNum": 51, "totalNum": 81, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHCS0", "description": "DF CHICKEN SAVELOY RED 80X250G", "uom": "80", "secNum": 52, "totalNum": 82, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHCS2", "description": "DF CHICKEN SAVELOYS RED 900G 15PKTX900G", "uom": "15", "secNum": 53, "totalNum": 83, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHCS1", "description": "DF CHICKEN SAVELOY RED 40X450G 8PCS/PKT*40PKT/CTN", "uom": "40", "secNum": 54, "totalNum": 84, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHC2", "description": "DF CHICKEN VP WINGS/CUT 12X1KG", "uom": "12", "secNum": 55, "totalNum": 85, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHC3", "description": "DF CHICKEN VP WINGS/CUTS 6X2KG", "uom": "6", "secNum": 56, "totalNum": 86, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHFC", "description": "DF FRANKFURT CONTINENT 40X450G CONTINENTAL", "uom": "40", "secNum": 57, "totalNum": 87, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHCS7", "description": "DF SWEET CHILLI 10s*450G 10PCS*PER TRAY", "uom": "40", "secNum": 58, "totalNum": 88, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPSSCHGD40", "description": "GDAY CHICKEN SAUSAGE 40X500G", "uom": "40", "secNum": 59, "totalNum": 89, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPBSRNAM", "description": "NAMBAWAN BEEF SAUSAGE 25X350G", "uom": "25", "secNum": 60, "totalNum": 90, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPPSB1KG", "description": "PRIMO STREAKY BACON 16X1KG", "uom": "16", "secNum": 61, "totalNum": 91, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPSSPROFRAN", "description": "PRIMO THIN FRANKFURTS 16X500G", "uom": "16", "secNum": 62, "totalNum": 92, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCTSO", "description": "SAUSAGE FOR HOTDOG BUN", "uom": "10", "secNum": 63, "totalNum": 93, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPBEMINCEM350G", "description": "DAILY CHOICE BEEF MINCE 30X350", "uom": "30", "secNum": 64, "totalNum": 94, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPBESOUPM350", "description": "DAILY CHOICE MEAT SOUP 20X350G", "uom": "20", "secNum": 65, "totalNum": 95, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHWING8IA", "description": "CHICKEN WING 8X2KG INGHAM", "uom": "8", "secNum": 66, "totalNum": 96, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPBM1", "description": "DC BEEF PREMIUM MINCE 30X400G", "uom": "30", "secNum": 67, "totalNum": 97, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "302603", "description": "EYE BACON SLICE 12X250G", "uom": "12", "secNum": 68, "totalNum": 98, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "GR644", "description": "SEARA CHICKEN WHOLEBIRD 10X1KG", "uom": "10", "secNum": 69, "totalNum": 99, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "GR652", "description": "SEARA CHICKEN WHOLEBIRD 10X1.2 10X1.2KG", "uom": "10", "secNum": 70, "totalNum": 100, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "GR972", "description": "SEARA CHICKEN WHOLEBIRD 10X1.3 10X1.3KG", "uom": "10", "secNum": 71, "totalNum": 101, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "GR973", "description": "SEARA CHICKEN WHOLEBIRD 10X1.4 10X1.4KG", "uom": "10", "secNum": 72, "totalNum": 102, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "SNF91", "description": "SEARA CHICKEN NUGGET 40X300G", "uom": "40", "secNum": 73, "totalNum": 103, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "CFF33", "description": "SEARA CHICKEN FRANKS 24X340G SAUSAGE", "uom": "24", "secNum": 74, "totalNum": 104, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "W20", "description": "SEARA CHICKEN WING 6X2KG", "uom": "6", "secNum": 75, "totalNum": 105, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "112336", "description": "WESTERN STAR DAIRY BLEND SUPER SOFT TUB EACH 12x500G", "uom": "12", "secNum": 76, "totalNum": 106, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "112335", "description": "WESTERN STAR DAIRY BLEND SUPER SOFT TUB EACH 16x375G", "uom": "16", "secNum": 77, "totalNum": 107, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "112295", "description": "WESTERN STAR BUTTER SALTED PAT EACH 16X500G", "uom": "16", "secNum": 78, "totalNum": 108, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "112327", "description": "WESTERN STAR BUTTER SALTED PAT EACH 32X250G", "uom": "32", "secNum": 79, "totalNum": 109, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPTCPSTMF7", "description": "AUS PORK LOIN 24X500G", "uom": "24", "secNum": 80, "totalNum": 110, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHM2", "description": "DF CHICKEN LEG QUARTERS 8X1KG MARYLAND", "uom": "8", "secNum": 81, "totalNum": 111, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "T46", "description": "SEARA CHICKEN 1QF THIGH 12X1KG", "uom": "12", "secNum": 82, "totalNum": 112, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "OB189", "description": "SEARA CHICKEN HALF BRAEST 1QF 12X1KG", "uom": "12", "secNum": 83, "totalNum": 113, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "F53", "description": "SEARA CHICKEN FILLE 12X1KG", "uom": "12", "secNum": 84, "totalNum": 114, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "D127", "description": "SEARA CHICKEN 1QF DRUMSTICK 12X1KG", "uom": "12", "secNum": 85, "totalNum": 115, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "DW79", "description": "CHICKEN WINGSTICK DRUMETTE 1KG 12X1KG", "uom": "12", "secNum": 86, "totalNum": 116, "secTotal": 87}, {"category": "CAT 4", "group": "FMEA", "code": "MPCHDRUM01", "description": "DF CHICKEN LEG QUARTERS 6X2KG MARYLAND", "uom": "6", "secNum": 87, "totalNum": 117, "secTotal": 87}];
+const STORAGE_KEY = "stocktake_2026_13122026_v5";
+
+function getNowTime() {
+  const now = new Date();
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
+}
+
+function formatDisplayDate(isoDate) {
+  if (!isoDate) return "Not set";
+  const parts = isoDate.split("-");
+  if (parts.length === 3) return `${parts[2]}.${parts[1]}.${parts[0]}`;
+  return isoDate;
+}
+
+let state = loadState();
+let activeGroup = "ALL";
+let currentIndex = 0;
+
+function defaultState() {
+  return {
+    countDate: "2026-12-13",
+    countTime: getNowTime(),
+    shop: "",
+    warehouse: "",
+    counts: {} // code -> { ea: "", ctn: "" }
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) {
+      const prevRaw = localStorage.getItem("stocktake_2026_13122026_v4") || localStorage.getItem("stocktake_2026_13122026_v2");
+      if (prevRaw) {
+        const prev = JSON.parse(prevRaw);
+        return { ...defaultState(), ...prev, counts: prev.counts || {} };
+      }
+      return defaultState();
+    }
+    const parsed = JSON.parse(raw);
+    return { ...defaultState(), ...parsed, counts: parsed.counts || {} };
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function persistState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  updateHeaderMeta();
+  updateProgress();
+}
+
+function updateHeaderMeta() {
+  document.getElementById("headerDateDisplay").textContent = `Date: ${formatDisplayDate(state.countDate)}`;
+  document.getElementById("headerTimeDisplay").textContent = `Time: ${state.countTime || "--:--"}`;
+}
+
+function saveMeta() {
+  state.countDate = document.getElementById("dateInput").value;
+  state.countTime = document.getElementById("timeInput").value;
+  state.shop = document.getElementById("shopInput").value;
+  state.warehouse = document.getElementById("warehouseInput").value;
+  persistState();
+}
+
+function isCounted(item) {
+  const c = state.counts[item.code];
+  if (!c) return false;
+  return (c.ea !== "" && c.ea !== null && c.ea !== undefined) ||
+         (c.ctn !== "" && c.ctn !== null && c.ctn !== undefined);
+}
+
+function updateProgress() {
+  const total = ITEMS.length;
+  const done = ITEMS.filter(isCounted).length;
+  document.getElementById("progressText").textContent = `${done} / ${total} counted`;
+  const pct = total ? Math.round((done / total) * 100) : 0;
+  document.getElementById("progressBar").style.width = pct + "%";
+}
+
+function buildGroupPills() {
+  const groups = ["ALL", ...Array.from(new Set(ITEMS.map(i => i.group).filter(Boolean)))];
+  const wrap = document.getElementById("groupPills");
+  wrap.innerHTML = "";
+  groups.forEach(g => {
+    const btn = document.createElement("button");
+    btn.className = "pill" + (activeGroup === g ? " active" : "");
+    if (g === "ALL") {
+      btn.textContent = `All (${ITEMS.length})`;
+    } else {
+      const countInGrp = ITEMS.filter(i => i.group === g).length;
+      btn.textContent = `${g} (${countInGrp})`;
+    }
+    btn.onclick = () => {
+      activeGroup = g;
+      buildGroupPills();
+      renderList();
+    };
+    wrap.appendChild(btn);
+  });
+}
+
+function getFilteredItems() {
+  const q = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  return ITEMS.map((item, idx) => ({ item, idx })).filter(({ item }) => {
+    const matchesGroup = activeGroup === "ALL" || item.group === activeGroup;
+    const matchesQuery = !q ||
+      String(item.secNum) === q ||
+      `#${item.secNum}` === q ||
+      item.code.toLowerCase().includes(q) ||
+      item.description.toLowerCase().includes(q) ||
+      item.group.toLowerCase().includes(q);
+    return matchesGroup && matchesQuery;
+  });
+}
+
+function renderList() {
+  const container = document.getElementById("itemList");
+  const filtered = getFilteredItems();
+  container.innerHTML = "";
+
+  if (!filtered.length) {
+    container.innerHTML = `<div style="text-align:center;color:#6b7280;padding:24px;">No matching items found.</div>`;
+    return;
+  }
+
+  let lastGroup = null;
+
+  filtered.forEach(({ item, idx }) => {
+    if (item.group !== lastGroup) {
+      lastGroup = item.group;
+      const doneInGroup = ITEMS.filter(i => i.group === item.group && isCounted(i)).length;
+      const divider = document.createElement("div");
+      divider.className = "section-divider";
+      divider.innerHTML = `
+        <span>SECTION: ${escapeHtml(item.group)} (${escapeHtml(item.category)})</span>
+        <span>${doneInGroup} / ${item.secTotal} counted</span>
+      `;
+      container.appendChild(divider);
+    }
+
+    const c = state.counts[item.code] || { ea: "", ctn: "" };
+    const counted = isCounted(item);
+    const div = document.createElement("div");
+    div.className = "item-card" + (counted ? " counted" : "");
+    div.onclick = () => openFocus(idx);
+
+    const eaDisplay = c.ea !== "" ? c.ea : "-";
+    const ctnDisplay = c.ctn !== "" ? c.ctn : "-";
+
+    div.innerHTML = `
+      <div class="num-badge">${item.secNum}</div>
+      <div class="item-main">
+        <div class="item-code">#${item.secNum} of ${item.secTotal} • ${escapeHtml(item.code)}</div>
+        <div class="item-desc">${escapeHtml(item.description)}</div>
+        <div class="item-sub">${escapeHtml(item.group)} | UOM: ${escapeHtml(item.uom || "-")}</div>
+      </div>
+      <div class="item-counts">
+        <div class="count-pill">EA: ${escapeHtml(String(eaDisplay))}</div><br/>
+        <div class="count-pill">CTN: ${escapeHtml(String(ctnDisplay))}</div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function firstUnstartedIndex() {
+  const pool = activeGroup === "ALL"
+    ? ITEMS.map((item, idx) => ({ item, idx }))
+    : ITEMS.map((item, idx) => ({ item, idx })).filter(({ item }) => item.group === activeGroup);
+  const found = pool.find(({ item }) => !isCounted(item));
+  return found ? found.idx : (pool.length ? pool[0].idx : 0);
+}
+
+function openFocus(idx) {
+  currentIndex = Math.max(0, Math.min(ITEMS.length - 1, idx));
+  const item = ITEMS[currentIndex];
+  const c = state.counts[item.code] || { ea: "", ctn: "" };
+
+  document.getElementById("listView").style.display = "none";
+  document.getElementById("focusView").classList.add("active");
+
+  document.getElementById("focusPosition").textContent = `${item.group} #${item.secNum} of ${item.secTotal}`;
+  document.getElementById("fCode").textContent = `#${item.secNum} • ${item.code}`;
+  document.getElementById("fDesc").textContent = item.description;
+  document.getElementById("fCat").textContent = item.category || "-";
+  document.getElementById("fGroup").textContent = `${item.group} (${item.secNum}/${item.secTotal})`;
+  document.getElementById("fUom").textContent = item.uom || "-";
+
+  const eaEl = document.getElementById("fEa");
+  const ctnEl = document.getElementById("fCtn");
+  eaEl.value = c.ea ?? "";
+  ctnEl.value = c.ctn ?? "";
+
+  window.scrollTo(0, 0);
+  setTimeout(() => eaEl.focus(), 60);
+}
+
+function closeFocus() {
+  document.getElementById("focusView").classList.remove("active");
+  document.getElementById("listView").style.display = "block";
+  renderList();
+}
+
+function saveCurrentItem() {
+  const item = ITEMS[currentIndex];
+  const eaVal = document.getElementById("fEa").value.trim();
+  const ctnVal = document.getElementById("fCtn").value.trim();
+  state.counts[item.code] = { ea: eaVal, ctn: ctnVal };
+  persistState();
+}
+
+function saveAndNext() {
+  saveCurrentItem();
+  if (currentIndex < ITEMS.length - 1) {
+    openFocus(currentIndex + 1);
+  } else {
+    alert("You have reached the last item on the list!");
+    closeFocus();
+  }
+}
+
+function moveItem(delta) {
+  saveCurrentItem();
+  const nextIdx = currentIndex + delta;
+  if (nextIdx >= 0 && nextIdx < ITEMS.length) {
+    openFocus(nextIdx);
+  }
+}
+
+function handleKey(e, field) {
+  if (e.key === "Enter") {
+    e.preventDefault();
+    if (field === "ea") {
+      document.getElementById("fCtn").focus();
+    } else {
+      saveAndNext();
+    }
+  }
+}
+
+// Plain CSV files cannot store bold formatting directly, so we export an Excel-compatible
+// HTML spreadsheet (.xls) with bold header cells so opening it in Excel shows a bold header row.
+function exportSpreadsheet() {
+  const headers = [
+    "SHOP", "WAREHOUSE", "COUNT_DATE", "COUNT_TIME",
+    "CATEGORY", "GROUPS", "SECTION_NO", "CODE", "DESCRIPTION",
+    "UOM", "EA", "CTN"
+  ];
+
+  const headerCells = headers
+    .map(h => `<th style="font-weight:bold;background:#e2e8f0;border:1px solid #cbd5e1;padding:6px;">${escapeHtml(h)}</th>`)
+    .join("");
+
+  const bodyRows = ITEMS.map(item => {
+    const c = state.counts[item.code] || { ea: "", ctn: "" };
+    const vals = [
+      state.shop || "",
+      state.warehouse || "",
+      formatDisplayDate(state.countDate),
+      state.countTime || "",
+      item.category,
+      item.group,
+      item.secNum,
+      item.code,
+      item.description,
+      item.uom,
+      c.ea,
+      c.ctn
+    ];
+    const tds = vals
+      .map(v => `<td style="border:1px solid #e5e7eb;padding:5px;">${escapeHtml(String(v ?? ""))}</td>`)
+      .join("");
+    return `<tr>${tds}</tr>`;
+  }).join("");
+
+  const xlsHtml = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:x="urn:schemas-microsoft-com:office:excel"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="UTF-8" />
+      <!--[if gte mso 9]><xml><x:ExcelWorkbook><x:ExcelWorksheets><x:ExcelWorksheet>
+      <x:Name>Stocktake</x:Name>
+      <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
+      </x:ExcelWorksheet></x:ExcelWorksheets></x:ExcelWorkbook></xml><![endif]-->
+    </head>
+    <body>
+      <table>
+        <thead><tr>${headerCells}</tr></thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+    </body>
+    </html>
+  `.trim();
+
+  const blob = new Blob(["\ufeff" + xlsHtml], { type: "application/vnd.ms-excel;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const safeDate = (state.countDate || "2026-12-13");
+  a.href = url;
+  a.download = `Weekly_Retail_Stock_Take_${safeDate}.xls`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function resetCounts() {
+  if (!confirm("Clear all entered EA and CTN counts on this device?")) return;
+  state.counts = {};
+  persistState();
+  renderList();
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+document.getElementById("dateInput").value = state.countDate || "2026-12-13";
+document.getElementById("timeInput").value = state.countTime || getNowTime();
+document.getElementById("shopInput").value = state.shop || "";
+document.getElementById("warehouseInput").value = state.warehouse || "";
+updateHeaderMeta();
+updateProgress();
+buildGroupPills();
+renderList();
+</script>
+</body>
+</html>
